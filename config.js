@@ -20,7 +20,7 @@ window.SMD_CONFIG = {
 
   // Sruthy's WhatsApp, international format, digits only (e.g. 447700900123).
   // When set, registrations are sent on WhatsApp after payment (email stays as a backup).
-  WHATSAPP_NUMBER: "",
+  WHATSAPP_NUMBER: "447442672899",
 
   // Optional extras (leave empty if not used)
   WEB3FORMS_KEY: "",
