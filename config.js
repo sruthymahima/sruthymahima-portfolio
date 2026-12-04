@@ -15,7 +15,7 @@ window.SMD_CONFIG = {
   VENUE_ADDRESS: "Aqueduct St, Preston PR1 7JN",
 
   // Admission fee: Stripe payment link (https://buy.stripe.com/…). Empty = no payment step.
-  PAYMENT_LINK: "",
+  PAYMENT_LINK: "https://buy.stripe.com/dRmfZj1Nh2pP1u6e2777O00",
   ADMISSION_FEE: "£15.00",
 
   // Optional extras (leave empty if not used)
