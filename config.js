@@ -14,6 +14,10 @@ window.SMD_CONFIG = {
   VENUE_NAME: "D&T Studios",
   VENUE_ADDRESS: "Aqueduct St, Preston PR1 7JN",
 
+  // Admission fee: Stripe payment link (https://buy.stripe.com/…). Empty = no payment step.
+  PAYMENT_LINK: "",
+  ADMISSION_FEE: "£15.00",
+
   // Optional extras (leave empty if not used)
   WEB3FORMS_KEY: "",
   FORM_ENDPOINT: ""

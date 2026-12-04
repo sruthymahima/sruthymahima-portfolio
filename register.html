@@ -188,6 +188,12 @@
   .agree input{margin-top:5px; width:18px; height:18px; accent-color:var(--gold); flex:none}
   .notice{border:1px solid var(--line); color:var(--gold-bright); padding:10px 14px; font-size:.9rem; margin-top:16px}
 
+  /* Pay step */
+  .fee{display:grid; grid-template-columns:1fr auto; gap:4px 16px; align-items:baseline; text-align:left; max-width:460px; margin:24px auto 0; padding:18px 20px; border:1px solid rgba(201,162,94,.45); background:rgba(0,0,0,.14)}
+  .fee-k{font-size:.66rem; letter-spacing:.24em; text-transform:uppercase; color:var(--gold)}
+  .fee-v{font-family:var(--display); font-size:1.8rem; color:var(--cream); grid-row:span 2}
+  .fee-r{font-size:.88rem; color:var(--cream-dim)}
+
   /* Thank you */
   .done{text-align:center; padding:20px 0}
   .done .seal{width:84px; height:84px; margin:0 auto 18px; color:var(--gold)}
@@ -257,7 +263,7 @@
 
 <p class="foot">© Sruthy Mahima Dance · Your details are used only to arrange classes.</p>
 
-<script src="config.js?v=3"></script>
+<script src="config.js?v=4"></script>
 <script>
 /* Settings live in config.js (shared with the private admin page). These are the fallbacks. */
 const CONFIG = Object.assign({
@@ -266,8 +272,12 @@ const CONFIG = Object.assign({
   FORM_ENDPOINT: "",     // optional Formspree-style endpoint
   CONTACT_EMAIL: "sruthy.dancer@gmail.com",
   VENUE_NAME: "D&T Studios",
-  VENUE_ADDRESS: "Aqueduct St, Preston PR1 7JN"
+  VENUE_ADDRESS: "Aqueduct St, Preston PR1 7JN",
+  PAYMENT_LINK: "",      // Stripe payment link (https://buy.stripe.com/…); empty = no payment step
+  ADMISSION_FEE: "£15.00"
 }, window.SMD_CONFIG || {}, { STORAGE_KEY: "smd-beginner-registration-v1" });
+const PAY_ON = /^https:\/\/buy\.stripe\.com\//.test(CONFIG.PAYMENT_LINK || '');
+const FEE = CONFIG.ADMISSION_FEE || '';
 const VENUE_Q = encodeURIComponent(`${CONFIG.VENUE_NAME}, ${CONFIG.VENUE_ADDRESS}`);
 const MAPS_LINK = `https://www.google.com/maps/search/?api=1&query=${VENUE_Q}`;
 const MAPS_EMBED = `https://maps.google.com/maps?q=${VENUE_Q}&z=15&output=embed`;
@@ -467,7 +477,7 @@ function showIntro(){
     </div>
     ${venueCard(true)}
     <div class="uk">🇬🇧 Classes are held in the UK and open to UK residents only</div>
-    <p class="meta">About 14 short questions · takes 3 minutes · you can review and edit everything before sending.</p>
+    <p class="meta">About 14 short questions · takes 3 minutes${PAY_ON ? ` · one-time admission fee of ${esc(FEE)} at the end` : ''} · you can review and edit everything before sending.</p>
     <div class="actions">
       ${hasDraft ? `<button class="btn primary" id="resume">Continue where you left off →</button>
                     <button class="btn ghost" id="start">Start again</button>`
@@ -634,11 +644,11 @@ function showSummary(dir){
     </dl>
     <label class="agree">
       <input type="checkbox" id="agree" ${state.agreed ? 'checked' : ''}>
-      <span>I confirm the student lives in the <b>UK</b>, and I understand this is a registration of interest for the <b>beginner Bharatanatyam</b> class. Sruthy will confirm the batch, timings and fees before the first class, and I’ll let her know if any of these details change.</span>
+      <span>${PAY_ON ? `I confirm the student lives in the <b>UK</b> and would like a place in the <b>beginner Bharatanatyam</b> class. I understand the one-time admission fee of <b>${esc(FEE)}</b> is paid securely on the next step, and Sruthy will confirm the batch and timings by email. I’ll let her know if any of these details change.` : `I confirm the student lives in the <b>UK</b>, and I understand this is a registration of interest for the <b>beginner Bharatanatyam</b> class. Sruthy will confirm the batch, timings and fees before the first class, and I’ll let her know if any of these details change.`}</span>
     </label>
     <div class="error" id="err" role="alert"></div>
     <div class="actions">
-      <button class="btn primary" id="submit">Submit registration</button>
+      <button class="btn primary" id="submit">${PAY_ON ? 'Submit &amp; continue to payment' : 'Submit registration'}</button>
       <button class="btn link" id="back">← Back to questions</button>
     </div>`, dir);
 
@@ -661,15 +671,17 @@ async function submit(){
   if(!state.agreed){ err.textContent = 'Please tick the box above to confirm.'; return; }
   const btn = $('#submit');
   btn.disabled = true; btn.textContent = 'Sending…';
+  state.ref = state.ref || ('SM-' + Date.now().toString(36).toUpperCase().slice(-6) + Math.random().toString(36).slice(2, 4).toUpperCase());
 
   if(CONFIG.TEST_MODE){
     // Test copy: nothing is sent anywhere
     await new Promise(r => setTimeout(r, 600));
-    clearDraft(); showThanks(false, true); return;
+    clearDraft(); payOrThanks(false, true); return;
   }
 
   const fields = {};
   visibleSteps().forEach(s => { fields[s.short] = display(s) || ''; });
+  fields['Reference'] = state.ref;
   const subject = `New beginner registration: ${state.answers.name}`;
   const sends = [];
 
@@ -698,7 +710,7 @@ async function submit(){
   if(sends.length){
     const results = await Promise.allSettled(sends);
     if(results.some(r => r.status === 'fulfilled')){
-      clearDraft(); showThanks(false);
+      clearDraft(); payOrThanks(false);
     } else {
       btn.disabled = false; btn.textContent = 'Submit registration';
       err.innerHTML = `Sorry, that didn’t send. Please check your connection and try again, or <a href="${mailtoLink()}">email your details instead</a>.`;
@@ -706,14 +718,75 @@ async function submit(){
   } else {
     // Nothing connected yet: fall back to the visitor's own email app
     window.location.href = mailtoLink();
-    clearDraft(); showThanks(true);
+    clearDraft(); payOrThanks(true);
   }
 }
 
 function mailtoLink(){
   const subject = `Beginner Bharatanatyam registration – ${state.answers.name || ''}`;
-  const body = `Hello Sruthy,\n\nI'd like to register for the beginner Bharatanatyam class. My details:\n\n${asPlainText()}\n\nThank you!`;
+  const body = `Hello Sruthy,\n\nI'd like to register for the beginner Bharatanatyam class. My details:\n\n${asPlainText()}${state.ref ? '\nReference: ' + state.ref : ''}\n\nThank you!`;
   return `mailto:${CONFIG.CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function payOrThanks(viaEmail, testMode){
+  if(PAY_ON) showPay(viaEmail, testMode); else showThanks(viaEmail, testMode);
+}
+
+function payUrl(){
+  const u = new URL(CONFIG.PAYMENT_LINK);
+  if(state.answers.email) u.searchParams.set('prefilled_email', state.answers.email);
+  if(state.ref) u.searchParams.set('client_reference_id', state.ref);
+  return u.toString();
+}
+
+function showPay(viaEmail, testMode){
+  state.view = 'pay';
+  setProgress(false);
+  render(`
+    <div class="done">
+      <svg class="seal" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3">
+        <circle cx="100" cy="100" r="90"/><path d="M100 28 C122 58 122 82 100 108 C78 82 78 58 100 28Z"/>
+        <path d="M40 92 C72 92 92 108 100 132 C72 132 50 118 40 92Z"/><path d="M160 92 C128 92 108 108 100 132 C128 132 150 118 160 92Z"/>
+        <path d="M58 150 H142"/></g></svg>
+      <div class="eyebrow" style="margin-bottom:12px">Registration received · one last step</div>
+      <h1>Pay the admission fee</h1>
+      <p class="lead">${viaEmail ? 'Your email app should have opened with the registration — please press <b>Send</b>. Then, to' : 'To'} complete ${pick('your', 'your child’s')} place, pay the one-time admission fee securely by card, Apple Pay or Google Pay.</p>
+      <div class="fee">
+        <span class="fee-k">Beginner Bharatanatyam · admission fee</span>
+        <span class="fee-v">${esc(FEE)}</span>
+        <span class="fee-r">Student: ${esc(state.answers.name || '')} · Ref ${esc(state.ref || '')}</span>
+      </div>
+      <div class="actions">
+        <a class="btn primary" id="payBtn" href="${esc(payUrl())}">Pay ${esc(FEE)} securely →</a>
+        ${viaEmail ? `<a class="btn ghost" href="${mailtoLink()}">Open email again</a>` : ''}
+      </div>
+      <p class="meta">Payment is handled by Stripe. You’ll come straight back here afterwards.${testMode ? ' <b>(Test copy: no registration was sent.)</b>' : ''}</p>
+    </div>`);
+  $('#payBtn').addEventListener('click', () => {
+    try{ localStorage.setItem('smd-last-payment', JSON.stringify({ name:first(), ref:state.ref, at:Date.now() })); }catch(e){}
+  });
+}
+
+function showPaid(){
+  state.view = 'done';
+  setProgress(false);
+  let last = null;
+  try{ last = JSON.parse(localStorage.getItem('smd-last-payment') || 'null'); localStorage.removeItem('smd-last-payment'); clearDraft(); }catch(e){}
+  const name = last && last.name && (Date.now() - last.at) < 2 * 3600e3 ? last.name : '';
+  render(`
+    <div class="done">
+      <svg class="seal" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3">
+        <circle cx="100" cy="100" r="90"/><path d="M100 28 C122 58 122 82 100 108 C78 82 78 58 100 28Z"/>
+        <path d="M40 92 C72 92 92 108 100 132 C72 132 50 118 40 92Z"/><path d="M160 92 C128 92 108 108 100 132 C128 132 150 118 160 92Z"/>
+        <path d="M58 150 H142"/></g></svg>
+      <h1>Payment received${name ? ', thank you ' + esc(name) : ' — thank you'}!</h1>
+      <p class="lead">The admission fee is paid and the registration is complete. Sruthy will be in touch within a few days to confirm the beginner batch and class timings. See you in class!</p>
+      ${last && last.ref ? `<p class="meta">Your reference: <b>${esc(last.ref)}</b></p>` : ''}
+      <div style="max-width:440px;margin:22px auto 0;text-align:left">${venueCard(false)}</div>
+      <div class="actions">
+        <a class="btn primary" href="/">Back to website</a>
+      </div>
+    </div>`);
 }
 
 function showThanks(viaEmail, testMode){
@@ -758,8 +831,14 @@ document.addEventListener('keydown', e => {
   }
 });
 
-showIntro();
-autoScrollToBegin();
+/* Returning from Stripe after paying → payment-received screen; otherwise start the form */
+if(new URLSearchParams(location.search).has('paid')){
+  showPaid();
+  try{ history.replaceState(null, '', location.pathname); }catch(e){}
+} else {
+  showIntro();
+  autoScrollToBegin();
+}
 </script>
 </body>
 </html>
