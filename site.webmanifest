@@ -1,0 +1,11 @@
+{
+  "name": "Sruthy Mahima — Indian Classical Dancer",
+  "short_name": "Sruthy Mahima",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "theme_color": "#2e070b",
+  "background_color": "#2e070b",
+  "display": "browser"
+}
