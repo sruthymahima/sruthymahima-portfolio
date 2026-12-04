@@ -716,17 +716,34 @@ async function submit(){
       err.innerHTML = `Sorry, that didn’t send. Please check your connection and try again, or <a href="${mailtoLink()}">email your details instead</a>.`;
     }
   } else {
-    // Nothing connected yet: fall back to the visitor's own email app
-    window.location.href = mailtoLink();
-    clearDraft(); payOrThanks(true);
+    // Nothing connected yet: the registration is sent from the visitor's own email app.
+    if(PAY_ON){
+      // Pay first; the email opens after payment (answers kept in this browser meanwhile)
+      savePending(); clearDraft(); showPay(false, false, true);
+    } else {
+      window.location.href = mailtoLink();
+      clearDraft(); showThanks(true);
+    }
   }
 }
 
-function mailtoLink(){
-  const subject = `Beginner Bharatanatyam registration – ${state.answers.name || ''}`;
-  const body = `Hello Sruthy,\n\nI'd like to register for the beginner Bharatanatyam class. My details:\n\n${asPlainText()}${state.ref ? '\nReference: ' + state.ref : ''}\n\nThank you!`;
+function mailtoLink(payNote){
+  const subject = `Beginner Bharatanatyam registration – ${state.answers.name || ''}${payNote === 'paid' ? ' (fee paid)' : ''}`;
+  const body = `Hello Sruthy,\n\nI'd like to register for the beginner Bharatanatyam class. My details:\n\n${asPlainText()}${state.ref ? '\nReference: ' + state.ref : ''}${payNote === 'paid' ? '\nAdmission fee: ' + FEE + ' PAID via Stripe' : (payNote === 'unpaid' ? '\nAdmission fee: ' + FEE + ' not paid yet' : '')}\n\nThank you!`;
   return `mailto:${CONFIG.CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
+
+const PENDING_KEY = 'smd-pending-registration';
+function savePending(){
+  try{ localStorage.setItem(PENDING_KEY, JSON.stringify({ answers:state.answers, ref:state.ref, at:Date.now() })); }catch(e){}
+}
+function loadPending(){
+  try{
+    const d = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null');
+    return d && d.answers && (Date.now() - d.at) < 7 * 24 * 3600e3 ? d : null;
+  }catch(e){ return null; }
+}
+function clearPending(){ try{ localStorage.removeItem(PENDING_KEY); }catch(e){} }
 
 function payOrThanks(viaEmail, testMode){
   if(PAY_ON) showPay(viaEmail, testMode); else showThanks(viaEmail, testMode);
@@ -739,7 +756,7 @@ function payUrl(){
   return u.toString();
 }
 
-function showPay(viaEmail, testMode){
+function showPay(viaEmail, testMode, emailAfter){
   state.view = 'pay';
   setProgress(false);
   render(`
@@ -760,8 +777,10 @@ function showPay(viaEmail, testMode){
         <a class="btn primary" id="payBtn" href="${esc(payUrl())}">Pay ${esc(FEE)} securely →</a>
         ${viaEmail ? `<a class="btn ghost" href="${mailtoLink()}">Open email again</a>` : ''}
       </div>
-      <p class="meta">Payment is handled by Stripe. You’ll come straight back here afterwards.${testMode ? ' <b>(Test copy: no registration was sent.)</b>' : ''}</p>
+      <p class="meta">Payment is handled by Stripe. You’ll come straight back here afterwards${emailAfter ? ' to send your registration to Sruthy' : ''}.${testMode ? ' <b>(Test copy: no registration was sent.)</b>' : ''}</p>
+      ${emailAfter ? `<p class="meta" style="margin-top:6px"><a href="${mailtoLink('unpaid')}" id="sendUnpaid" style="color:var(--gold-bright)">Can’t pay right now? Send the registration without paying</a></p>` : ''}
     </div>`);
+  if($('#sendUnpaid')) $('#sendUnpaid').addEventListener('click', () => { clearPending(); });
   $('#payBtn').addEventListener('click', () => {
     try{ localStorage.setItem('smd-last-payment', JSON.stringify({ name:first(), ref:state.ref, at:Date.now() })); }catch(e){}
   });
@@ -770,6 +789,37 @@ function showPay(viaEmail, testMode){
 function showPaid(){
   state.view = 'done';
   setProgress(false);
+  const pending = !CONFIG.SCRIPT_URL ? loadPending() : null;
+  if(pending){
+    state.answers = pending.answers; state.ref = pending.ref;
+    try{ localStorage.removeItem('smd-last-payment'); }catch(e){}
+    clearDraft();
+    render(`
+      <div class="done">
+        <svg class="seal" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3">
+        <circle cx="100" cy="100" r="90"/><path d="M100 28 C122 58 122 82 100 108 C78 82 78 58 100 28Z"/>
+        <path d="M40 92 C72 92 92 108 100 132 C72 132 50 118 40 92Z"/><path d="M160 92 C128 92 108 108 100 132 C128 132 150 118 160 92Z"/>
+        <path d="M58 150 H142"/></g></svg>
+        <div class="eyebrow" style="margin-bottom:12px">Payment received · one last step</div>
+        <h1>Thank you${first() ? ', ' + esc(first()) : ''}!</h1>
+        <p class="lead">The ${esc(FEE)} admission fee is paid. Now send the registration to Sruthy: your email app opens with everything filled in — just press <b>Send</b>.</p>
+        <div class="actions">
+          <a class="btn primary" id="sendPaid" href="${mailtoLink('paid')}">Send registration to Sruthy →</a>
+        </div>
+        <p class="meta">Reference: <b>${esc(state.ref || '')}</b> · If your email app doesn’t open, email <a href="mailto:${esc(CONFIG.CONTACT_EMAIL)}" style="color:var(--gold-bright)">${esc(CONFIG.CONTACT_EMAIL)}</a> with your reference.</p>
+        <div style="max-width:440px;margin:22px auto 0;text-align:left">${venueCard(false)}</div>
+      </div>`);
+    $('#sendPaid').addEventListener('click', () => {
+      clearPending();
+      setTimeout(() => {
+        const l = document.querySelector('.done .lead');
+        if(l) l.innerHTML = 'All done — once you’ve pressed <b>Send</b> in your email app, Sruthy has everything. She’ll be in touch within a few days to confirm the beginner batch and class timings. See you in class!';
+      }, 600);
+    });
+    // Try opening the email straight away; the button stays as a backup
+    setTimeout(() => { try{ window.location.href = mailtoLink('paid'); }catch(e){} }, 900);
+    return;
+  }
   let last = null;
   try{ last = JSON.parse(localStorage.getItem('smd-last-payment') || 'null'); localStorage.removeItem('smd-last-payment'); clearDraft(); }catch(e){}
   const name = last && last.name && (Date.now() - last.at) < 2 * 3600e3 ? last.name : '';
