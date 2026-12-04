@@ -18,6 +18,10 @@ window.SMD_CONFIG = {
   PAYMENT_LINK: "https://buy.stripe.com/dRmfZj1Nh2pP1u6e2777O00",
   ADMISSION_FEE: "£15.00",
 
+  // Sruthy's WhatsApp, international format, digits only (e.g. 447700900123).
+  // When set, registrations are sent on WhatsApp after payment (email stays as a backup).
+  WHATSAPP_NUMBER: "",
+
   // Optional extras (leave empty if not used)
   WEB3FORMS_KEY: "",
   FORM_ENDPOINT: ""

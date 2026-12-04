@@ -263,7 +263,7 @@
 
 <p class="foot">© Sruthy Mahima Dance · Your details are used only to arrange classes.</p>
 
-<script src="config.js?v=5"></script>
+<script src="config.js?v=6"></script>
 <script>
 /* Settings live in config.js (shared with the private admin page). These are the fallbacks. */
 const CONFIG = Object.assign({
@@ -274,10 +274,13 @@ const CONFIG = Object.assign({
   VENUE_NAME: "D&T Studios",
   VENUE_ADDRESS: "Aqueduct St, Preston PR1 7JN",
   PAYMENT_LINK: "",      // Stripe payment link (https://buy.stripe.com/…); empty = no payment step
-  ADMISSION_FEE: "£15.00"
+  ADMISSION_FEE: "£15.00",
+  WHATSAPP_NUMBER: ""    // Sruthy's WhatsApp in international format, digits only, e.g. 447700900123
 }, window.SMD_CONFIG || {}, { STORAGE_KEY: "smd-beginner-registration-v1" });
 const PAY_ON = /^https:\/\/buy\.stripe\.com\//.test(CONFIG.PAYMENT_LINK || '');
 const FEE = CONFIG.ADMISSION_FEE || '';
+const WA_NUMBER = String(CONFIG.WHATSAPP_NUMBER || '').replace(/\D/g, '');
+const WA_ON = WA_NUMBER.length >= 10;
 const VENUE_Q = encodeURIComponent(`${CONFIG.VENUE_NAME}, ${CONFIG.VENUE_ADDRESS}`);
 const MAPS_LINK = `https://www.google.com/maps/search/?api=1&query=${VENUE_Q}`;
 const MAPS_EMBED = `https://maps.google.com/maps?q=${VENUE_Q}&z=15&output=embed`;
@@ -727,6 +730,18 @@ async function submit(){
   }
 }
 
+function registrationText(payNote){
+  return `Hello Sruthy,\n\nI'd like to register for the beginner Bharatanatyam class. My details:\n\n${asPlainText()}`
+    + (state.ref ? `\nReference: ${state.ref}` : '')
+    + (payNote === 'paid' ? `\nAdmission fee: ${FEE} PAID via Stripe` : (payNote === 'unpaid' ? `\nAdmission fee: ${FEE} not paid yet` : ''))
+    + `\n\nThank you!`;
+}
+function whatsappLink(payNote){
+  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(registrationText(payNote))}`;
+}
+// Preferred way to send: WhatsApp when Sruthy's number is set, otherwise email
+function sendLink(payNote){ return WA_ON ? whatsappLink(payNote) : mailtoLink(payNote); }
+
 function mailtoLink(payNote){
   const subject = `Beginner Bharatanatyam registration – ${state.answers.name || ''}${payNote === 'paid' ? ' (fee paid)' : ''}`;
   const body = `Hello Sruthy,\n\nI'd like to register for the beginner Bharatanatyam class. My details:\n\n${asPlainText()}${state.ref ? '\nReference: ' + state.ref : ''}${payNote === 'paid' ? '\nAdmission fee: ' + FEE + ' PAID via Stripe' : (payNote === 'unpaid' ? '\nAdmission fee: ' + FEE + ' not paid yet' : '')}\n\nThank you!`;
@@ -777,8 +792,8 @@ function showPay(viaEmail, testMode, emailAfter){
         <a class="btn primary" id="payBtn" href="${esc(payUrl())}">Pay ${esc(FEE)} securely →</a>
         ${viaEmail ? `<a class="btn ghost" href="${mailtoLink()}">Open email again</a>` : ''}
       </div>
-      <p class="meta">Payment is handled by Stripe. You’ll come straight back here afterwards${emailAfter ? ' to send your registration to Sruthy' : ''}.${testMode ? ' <b>(Test copy: no registration was sent.)</b>' : ''}</p>
-      ${emailAfter ? `<p class="meta" style="margin-top:6px"><a href="${mailtoLink('unpaid')}" id="sendUnpaid" style="color:var(--gold-bright)">Can’t pay right now? Send the registration without paying</a></p>` : ''}
+      <p class="meta">Payment is handled by Stripe. You’ll come straight back here afterwards${emailAfter ? ` to send your registration to Sruthy${WA_ON ? ' on WhatsApp' : ''}` : ''}.${testMode ? ' <b>(Test copy: no registration was sent.)</b>' : ''}</p>
+      ${emailAfter ? `<p class="meta" style="margin-top:6px"><a href="${sendLink('unpaid')}" id="sendUnpaid" ${WA_ON ? 'target="_blank" rel="noopener"' : ''} style="color:var(--gold-bright)">Can’t pay right now? Send the registration${WA_ON ? ' on WhatsApp' : ''} without paying</a></p>` : ''}
     </div>`);
   if($('#sendUnpaid')) $('#sendUnpaid').addEventListener('click', () => { clearPending(); });
   $('#payBtn').addEventListener('click', () => {
@@ -802,22 +817,25 @@ function showPaid(){
         <path d="M58 150 H142"/></g></svg>
         <div class="eyebrow" style="margin-bottom:12px">Payment received · one last step</div>
         <h1>Thank you${first() ? ', ' + esc(first()) : ''}!</h1>
-        <p class="lead">The ${esc(FEE)} admission fee is paid. Now send the registration to Sruthy: your email app opens with everything filled in — just press <b>Send</b>.</p>
+        <p class="lead">The ${esc(FEE)} admission fee is paid. Now send the registration to Sruthy: ${WA_ON ? 'WhatsApp' : 'your email app'} opens with everything filled in — just press <b>Send</b>.</p>
         <div class="actions">
-          <a class="btn primary" id="sendPaid" href="${mailtoLink('paid')}">Send registration to Sruthy →</a>
+          <a class="btn primary" id="sendPaid" href="${sendLink('paid')}" ${WA_ON ? 'target="_blank" rel="noopener"' : ''}>${WA_ON ? 'Send on WhatsApp →' : 'Send registration to Sruthy →'}</a>
+          ${WA_ON ? `<a class="btn ghost" id="sendPaidEmail" href="${mailtoLink('paid')}">Send by email instead</a>` : ''}
         </div>
-        <p class="meta">Reference: <b>${esc(state.ref || '')}</b> · If your email app doesn’t open, email <a href="mailto:${esc(CONFIG.CONTACT_EMAIL)}" style="color:var(--gold-bright)">${esc(CONFIG.CONTACT_EMAIL)}</a> with your reference.</p>
+        <p class="meta">Reference: <b>${esc(state.ref || '')}</b> · If nothing opens, ${WA_ON ? `WhatsApp <b>+${esc(WA_NUMBER)}</b> or ` : ''}email <a href="mailto:${esc(CONFIG.CONTACT_EMAIL)}" style="color:var(--gold-bright)">${esc(CONFIG.CONTACT_EMAIL)}</a> with your reference.</p>
         <div style="max-width:440px;margin:22px auto 0;text-align:left">${venueCard(false)}</div>
       </div>`);
-    $('#sendPaid').addEventListener('click', () => {
+    const sent = () => {
       clearPending();
       setTimeout(() => {
         const l = document.querySelector('.done .lead');
-        if(l) l.innerHTML = 'All done — once you’ve pressed <b>Send</b> in your email app, Sruthy has everything. She’ll be in touch within a few days to confirm the beginner batch and class timings. See you in class!';
+        if(l) l.innerHTML = `All done — once you’ve pressed <b>Send</b> in ${WA_ON ? 'WhatsApp' : 'your email app'}, Sruthy has everything. She’ll be in touch within a few days to confirm the beginner batch and class timings. See you in class!`;
       }, 600);
-    });
-    // Try opening the email straight away; the button stays as a backup
-    setTimeout(() => { try{ window.location.href = mailtoLink('paid'); }catch(e){} }, 900);
+    };
+    $('#sendPaid').addEventListener('click', sent);
+    if($('#sendPaidEmail')) $('#sendPaidEmail').addEventListener('click', sent);
+    // Try opening WhatsApp (or email) straight away; the buttons stay as a backup
+    setTimeout(() => { try{ window.location.href = sendLink('paid'); }catch(e){} }, 900);
     return;
   }
   let last = null;
