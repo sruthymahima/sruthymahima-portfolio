@@ -1,0 +1,20 @@
+/* ------------------------------------------------------------------
+   Sruthy Mahima Dance — website settings
+   Shared by register.html (class registration) and the private admin page (Sruthy's login).
+   ------------------------------------------------------------------ */
+window.SMD_CONFIG = {
+  // Paste the Google Apps Script "Web app URL" here (it ends in /exec).
+  // See the setup notes at the top of registrations-backend.gs.
+  SCRIPT_URL: "",
+
+  // Shown to students if the form can't reach the script, and used as a fallback.
+  CONTACT_EMAIL: "sruthy.dancer@gmail.com",
+
+  // Where in-person classes are held.
+  VENUE_NAME: "D&T Studios",
+  VENUE_ADDRESS: "Aqueduct St, Preston PR1 7JN",
+
+  // Optional extras (leave empty if not used)
+  WEB3FORMS_KEY: "",
+  FORM_ENDPOINT: ""
+};
