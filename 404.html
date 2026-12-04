@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#2e070b" />
+<meta name="robots" content="noindex" />
+<title>Page not found — Sruthy Mahima</title>
+<script>
+  /* Addresses typed with a slash on the end (e.g. /register/) → the clean address (/register) */
+  (function(){
+    var p = location.pathname;
+    if (p.length > 1 && p.charAt(p.length - 1) === '/') {
+      location.replace(p.replace(/\/+$/, '') + location.search + location.hash);
+    }
+  })();
+</script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Marcellus&family=Jost:wght@300;400&display=swap" rel="stylesheet" />
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:40px 22px; color:#f6efe3; font-family:'Jost',sans-serif; font-weight:300;
+    background:#2e070b;
+    background-image:
+      radial-gradient(ellipse at 70% 15%, rgba(201,162,94,.16), transparent 55%),
+      radial-gradient(ellipse at 20% 85%, rgba(26,20,64,.7), transparent 60%),
+      linear-gradient(160deg, #4a0e14 0%, #2e070b 55%, #1a1440 130%);
+  }
+  .eyebrow{font-size:.7rem; letter-spacing:.42em; text-transform:uppercase; color:#c9a25e; margin-bottom:1.2rem}
+  h1{font-family:'Marcellus',serif; font-weight:400; font-size:clamp(2.2rem,6vw,3.6rem); line-height:1.1}
+  h1 em{font-family:'Cormorant Garamond',serif; font-style:italic; color:#e8c986}
+  p{font-family:'Cormorant Garamond',serif; font-size:1.3rem; color:#e7dcc7; margin:1rem auto 2.2rem; max-width:34ch}
+  .cta{display:flex; gap:14px; justify-content:center; flex-wrap:wrap}
+  a.btn{display:inline-block; font-size:.74rem; letter-spacing:.2em; text-transform:uppercase; padding:15px 30px; border:1px solid #c9a25e; color:#e8c986; text-decoration:none; transition:all .35s}
+  a.btn:hover{background:#c9a25e; color:#2e070b}
+  a.btn.solid{background:#c9a25e; color:#2e070b}
+  a.btn.solid:hover{background:#e8c986; border-color:#e8c986}
+</style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">Sruthy Mahima · Classical Dancer</div>
+    <h1>This page has <em>danced away</em></h1>
+    <p>The page you were looking for isn’t here. Let’s take you somewhere lovely instead.</p>
+    <div class="cta">
+      <a class="btn solid" href="/">Home</a>
+      <a class="btn" href="/register">Join a Class</a>
+    </div>
+  </main>
+</body>
+</html>
