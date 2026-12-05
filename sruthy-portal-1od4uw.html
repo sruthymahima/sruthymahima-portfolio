@@ -94,6 +94,11 @@
   .pill.Contacted{background:#e7eefb; color:#244b8a}
   .pill.Enrolled{background:#e3f3ea; color:#226146}
   .pill.Not-proceeding{background:#efedf0; color:#5f5866}
+  .pill.Paid{background:#e3f3ea; color:#226146}
+  .pill.Unpaid{background:#f6e3e1; color:#8a2a1f}
+  .c-status{display:flex; flex-direction:column; align-items:flex-start; gap:5px}
+  .paybox{border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-top:8px; background:#fff; line-height:1.55; font-size:.95rem}
+  .paybox b{color:var(--indigo)}
   .view{justify-self:end; border:1.5px solid var(--line); background:#fff; color:var(--maroon); border-radius:999px; padding:7px 14px; font-weight:700; font-size:.85rem; cursor:pointer; white-space:nowrap}
   .view:hover{border-color:var(--maroon)}
   .empty{padding:40px 20px; text-align:center; color:var(--muted)}
@@ -226,7 +231,7 @@
 <script>
 const CFG = Object.assign({ SCRIPT_URL:"" }, window.SMD_CONFIG || {});
 const FIELDS = ['Registering for','Student name','Date of birth','Parent / guardian','Email','Phone / WhatsApp',
-  'Location (UK)','Dance experience','Class format','Preferred times','Why Bharatanatyam','Health & needs','Photo consent','Heard about us'];
+  'Location (UK)','Dance experience','Class format','Preferred times','Why Bharatanatyam','Health & needs','Photo consent','Heard about us','Reference'];
 const GROUPS = [
   ['Student', ['Student name','Date of birth','Registering for','Parent / guardian']],
   ['Contact', ['Email','Phone / WhatsApp','Location (UK)']],
@@ -238,6 +243,8 @@ const STATUSES = ['New','Contacted','Enrolled','Not proceeding'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pillCls = s => String(s || 'New').replace(/\s+/g,'-');
+const isPaid = r => !!(r.payment && r.payment.status === 'Paid');
+const payPill = r => isPaid(r) ? '<span class="pill Paid">£ Paid</span>' : '<span class="pill Unpaid">Not paid</span>';
 
 const S = { token:null, records:[], filter:'All', q:'', demo:false, openId:null };
 
@@ -336,6 +343,7 @@ function renderAll(){
   const count = s => S.records.filter(r => (r.status || 'New') === s).length;
   $('#stats').innerHTML = `
     <div class="stat"><b>${S.records.length}</b><span>Total</span></div>
+    <div class="stat"><b>${S.records.filter(isPaid).length}</b><span>Paid</span></div>
     <div class="stat"><b>${count('New')}</b><span>New</span></div>
     <div class="stat"><b>${count('Enrolled')}</b><span>Enrolled</span></div>`;
   $('#chips').innerHTML = ['All', ...STATUSES].map(s =>
@@ -356,7 +364,7 @@ function renderList(){
         <div class="c-name"><div class="nm">${esc(f['Student name'])}</div>${child ? `<div class="sub">Parent: ${esc(f['Parent / guardian'])}</div>` : ''}</div>
         <div class="c-addr addr">${PIN}<span>${esc(f['Location (UK)'] || '—')}</span></div>
         <div class="c-date date">${esc(fmtDate(r.received))}</div>
-        <div class="c-status"><span class="pill ${pillCls(r.status)}">${esc(r.status || 'New')}</span></div>
+        <div class="c-status"><span class="pill ${pillCls(r.status)}">${esc(r.status || 'New')}</span>${payPill(r)}</div>
         <div class="c-view" style="justify-self:end"><button class="view" tabindex="-1">View details</button></div>
       </div>`; }).join('')}`;
   $('#list').querySelectorAll('.item').forEach(el => {
@@ -394,6 +402,11 @@ function openPanel(id){
           </div>
         </div>
         <div class="pbody">
+          <h3>Admission fee</h3>
+          <div class="paybox">${isPaid(r)
+            ? `<b>Paid</b> via Stripe · ${esc(fmtDate(r.payment.at, true))}`
+            : `<b>Not paid yet</b>`}<br>Reference: <b>${esc(f['Reference'] || '—')}</b><br>
+            <span class="muted" style="font-size:.85rem">Check in Stripe → Payments → open the payment → “Client reference ID”.</span></div>
           ${GROUPS.map(([title, keys]) => `<h3>${title}</h3><dl>${keys.filter(k => k !== 'Parent / guardian' || f[k]).map(row).join('')}</dl>`).join('')}
           <div class="meta">Received ${esc(fmtDate(r.received, true))} · Ref ${esc(r.id)}${r.updated ? ' · Updated ' + esc(fmtDate(r.updated, true)) : ''}</div>
         </div>
@@ -446,9 +459,9 @@ $('#dlOverlay').onclick = e => { if(e.target.id === 'dlOverlay') $('#dlOverlay')
 $('#dlJson').onclick = () => { download(`registrations-${stamp()}.json`, JSON.stringify(S.records, null, 2), 'application/json'); $('#dlOverlay').classList.add('hidden'); };
 $('#dlCsv').onclick = () => {
   const cell = v => { let s = String(v ?? ''); if(/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
-  const head = ['Received', ...FIELDS, 'Status', 'Ref'];
+  const head = ['Received', ...FIELDS, 'Payment', 'Status', 'ID'];
   const lines = [head.map(cell).join(',')].concat(S.records.map(r =>
-    [fmtDate(r.received, true), ...FIELDS.map(k => r.fields[k]), r.status || 'New', r.id].map(cell).join(',')));
+    [fmtDate(r.received, true), ...FIELDS.map(k => r.fields[k]), isPaid(r) ? 'Paid' : 'Not paid', r.status || 'New', r.id].map(cell).join(',')));
   download(`registrations-${stamp()}.csv`, '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
   $('#dlOverlay').classList.add('hidden');
 };
@@ -456,11 +469,11 @@ $('#dlCsv').onclick = () => {
 /* ---------- preview data (only when not connected) ---------- */
 function sample(){
   const d = n => new Date(Date.now() - n * 864e5).toISOString();
-  const mk = (id, n, st, f) => ({ id, received:d(n), status:st, fields:Object.assign(Object.fromEntries(FIELDS.map(k => [k,''])), f) });
+  const mk = (id, n, st, f, payment) => ({ id, received:d(n), status:st, payment, fields:Object.assign(Object.fromEntries(FIELDS.map(k => [k,''])), f) });
   return [
-    mk('a1b2c3d4', 0.2, 'New', {'Registering for':'My child','Student name':'Sample Child One','Date of birth':'14 March 2017  (age 9)','Parent / guardian':'Sample Parent One','Email':'parent.one@example.com','Phone / WhatsApp':'+44 7700 900001','Location (UK)':'Preston, PR1 7JN','Dance experience':'Completely new to dance','Class format':'In-person studio class','Preferred times':'Saturday morning, Sunday morning','Why Bharatanatyam':'She loves Indian music and wants to perform at Diwali.','Photo consent':'Yes, that’s fine','Heard about us':'Friend or family'}),
-    mk('e5f6a7b8', 1.5, 'Contacted', {'Registering for':'Myself','Student name':'Sample Adult Two','Date of birth':'2 June 1994  (age 32)','Email':'adult.two@example.com','Phone / WhatsApp':'+44 7700 900002','Location (UK)':'Lancaster, LA1 1AA','Dance experience':'Some experience in another style','Class format':'Online live class','Preferred times':'Weekday evenings','Health & needs':'Old ankle sprain (2023), fully recovered.','Photo consent':'No, please don’t','Heard about us':'Instagram or social media'}),
-    mk('c9d0e1f2', 4, 'Enrolled', {'Registering for':'My child','Student name':'Sample Child Three','Date of birth':'30 October 2014  (age 12)','Parent / guardian':'Sample Parent Three','Email':'parent.three@example.com','Phone / WhatsApp':'+44 7700 900003','Location (UK)':'Chorley, PR7 1AA','Dance experience':'Learnt a little Bharatanatyam before','Class format':'Happy with either','Preferred times':'Saturday afternoon','Photo consent':'Yes, that’s fine','Heard about us':'Saw a performance'})
+    mk('a1b2c3d4', 0.2, 'New', {'Registering for':'My child','Student name':'Sample Child One','Date of birth':'14 March 2017  (age 9)','Parent / guardian':'Sample Parent One','Email':'parent.one@example.com','Phone / WhatsApp':'+44 7700 900001','Location (UK)':'Preston, PR1 7JN','Dance experience':'Completely new to dance','Class format':'In-person studio class','Preferred times':'Saturday morning, Sunday morning','Why Bharatanatyam':'She loves Indian music and wants to perform at Diwali.','Photo consent':'Yes, that’s fine','Heard about us':'Friend or family','Reference':'SM-SAMPLE01'}, {status:'Paid', at:d(0.1)}),
+    mk('e5f6a7b8', 1.5, 'Contacted', {'Registering for':'Myself','Student name':'Sample Adult Two','Date of birth':'2 June 1994  (age 32)','Email':'adult.two@example.com','Phone / WhatsApp':'+44 7700 900002','Location (UK)':'Lancaster, LA1 1AA','Dance experience':'Some experience in another style','Class format':'Online live class','Preferred times':'Weekday evenings','Health & needs':'Old ankle sprain (2023), fully recovered.','Photo consent':'No, please don’t','Heard about us':'Instagram or social media','Reference':'SM-SAMPLE02'}),
+    mk('c9d0e1f2', 4, 'Enrolled', {'Registering for':'My child','Student name':'Sample Child Three','Date of birth':'30 October 2014  (age 12)','Parent / guardian':'Sample Parent Three','Email':'parent.three@example.com','Phone / WhatsApp':'+44 7700 900003','Location (UK)':'Chorley, PR7 1AA','Dance experience':'Learnt a little Bharatanatyam before','Class format':'Happy with either','Preferred times':'Saturday afternoon','Photo consent':'Yes, that’s fine','Heard about us':'Saw a performance','Reference':'SM-SAMPLE03'}, {status:'Paid', at:d(3.9)})
   ];
 }
 $('#demoBtn').onclick = () => { S.demo = true; S.records = sample(); openApp(); };
