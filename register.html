@@ -710,6 +710,14 @@ async function submit(){
     }).then(r => { if(!r.ok) throw new Error('Form endpoint failed'); return r; }));
   }
 
+  if(PAY_ON){
+    // Same flow as always: pay first, then the WhatsApp message opens.
+    // The Google Sheet save (if connected) runs alongside and never stops the student.
+    if(sends.length) await Promise.race([Promise.allSettled(sends), new Promise(r => setTimeout(r, 4000))]);
+    savePending(); clearDraft(); showPay(false, false, true);
+    return;
+  }
+
   if(sends.length){
     const results = await Promise.allSettled(sends);
     if(results.some(r => r.status === 'fulfilled')){
@@ -802,8 +810,16 @@ function showPay(viaEmail, testMode, emailAfter){
 function showPaid(){
   state.view = 'done';
   setProgress(false);
-  const pending = !CONFIG.SCRIPT_URL ? loadPending() : null;
+  const session = new URLSearchParams(location.search).get('paid') || '';
+  // Tell Sruthy's registration sheet the payment went through (only on a real return from Stripe)
+  const markPaid = ref => {
+    if(!CONFIG.SCRIPT_URL || !ref || !/^cs_(live|test)_/.test(session)) return;
+    fetch(CONFIG.SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({ action:'paid', ref, session }) }).catch(() => {});
+  };
+  const pending = loadPending();
   if(pending){
+    markPaid(pending.ref);
     state.answers = pending.answers; state.ref = pending.ref;
     try{ localStorage.removeItem('smd-last-payment'); }catch(e){}
     clearDraft();
@@ -840,11 +856,7 @@ function showPaid(){
   try{ last = JSON.parse(localStorage.getItem('smd-last-payment') || 'null'); localStorage.removeItem('smd-last-payment'); clearDraft(); }catch(e){}
   const name = last && last.name && (Date.now() - last.at) < 2 * 3600e3 ? last.name : '';
   // Tell Sruthy's registration sheet that this registration's payment went through
-  if(CONFIG.SCRIPT_URL && last && last.ref && (Date.now() - last.at) < 24 * 3600e3){
-    const session = new URLSearchParams(location.search).get('paid') || '';
-    fetch(CONFIG.SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({ action:'paid', ref:last.ref, session }) }).catch(() => {});
-  }
+  if(last && last.ref && (Date.now() - last.at) < 24 * 3600e3) markPaid(last.ref);
   render(`
     <div class="done">
       <svg class="seal" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3">
