@@ -324,8 +324,14 @@ async function load(){
   }
 }
 
+const UNPAID = 'Didn’t pay';
+const paidOnes = () => S.records.filter(isPaid);
 function matches(r){
-  if(S.filter !== 'All' && (r.status || 'New') !== S.filter) return false;
+  if(S.filter === UNPAID){ if(isPaid(r)) return false; }
+  else {
+    if(!isPaid(r)) return false;   // only paid registrations count
+    if(S.filter !== 'All' && (r.status || 'New') !== S.filter) return false;
+  }
   if(!S.q) return true;
   const hay = [r.fields['Student name'], r.fields['Parent / guardian'], r.fields['Location (UK)'], r.fields['Email'], r.fields['Phone / WhatsApp']].join(' ').toLowerCase();
   return S.q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
@@ -340,23 +346,26 @@ function fmtDate(iso, long){
 const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>';
 
 function renderAll(){
-  const count = s => S.records.filter(r => (r.status || 'New') === s).length;
+  const paid = paidOnes(), unpaid = S.records.length - paid.length;
+  const count = s => paid.filter(r => (r.status || 'New') === s).length;
   $('#stats').innerHTML = `
-    <div class="stat"><b>${S.records.length}</b><span>Total</span></div>
-    <div class="stat"><b>${S.records.filter(isPaid).length}</b><span>Paid</span></div>
+    <div class="stat"><b>${paid.length}</b><span>Registered &amp; paid</span></div>
     <div class="stat"><b>${count('New')}</b><span>New</span></div>
+    <div class="stat"><b>${count('Contacted')}</b><span>Contacted</span></div>
     <div class="stat"><b>${count('Enrolled')}</b><span>Enrolled</span></div>`;
-  $('#chips').innerHTML = ['All', ...STATUSES].map(s =>
-    `<button class="chip ${S.filter === s ? 'on' : ''}" data-f="${esc(s)}">${esc(s)}<em>${s === 'All' ? S.records.length : count(s)}</em></button>`).join('');
+  $('#chips').innerHTML = ['All', ...STATUSES, UNPAID].map(s =>
+    `<button class="chip ${S.filter === s ? 'on' : ''}" data-f="${esc(s)}" ${s === UNPAID ? 'title="Started the form but did not pay. Not registered."' : ''}>${esc(s)}<em>${s === 'All' ? paid.length : s === UNPAID ? unpaid : count(s)}</em></button>`).join('');
   $('#chips').querySelectorAll('.chip').forEach(c => c.onclick = () => { S.filter = c.dataset.f; renderAll(); });
   renderList();
 }
 
 function renderList(){
   const rows = S.records.filter(matches);
-  if(!S.records.length){ $('#list').innerHTML = '<div class="empty">No registrations yet. They’ll appear here as soon as students sign up.</div>'; return; }
+  if(S.filter === UNPAID && !rows.length && !S.q){ $('#list').innerHTML = '<div class="empty">Nobody has left the form without paying.</div>'; return; }
+  if(S.filter !== UNPAID && !paidOnes().length){ $('#list').innerHTML = '<div class="empty">No registrations yet. They’ll appear here as soon as a student registers and pays.</div>'; return; }
   if(!rows.length){ $('#list').innerHTML = '<div class="empty">No registrations match your search.</div>'; return; }
-  $('#list').innerHTML = `
+  const note = S.filter === UNPAID ? '<div class="empty" style="padding:10px 14px;text-align:left">These people started the form but didn’t pay, so they are <b>not registered</b>. Shown only so you can follow up if you wish.</div>' : '';
+  $('#list').innerHTML = note + `
     <div class="lhead"><div>Name</div><div>Address</div><div>Received</div><div>Status</div><div></div></div>
     ${rows.map(r => {
       const f = r.fields, child = f['Registering for'] === 'My child' && f['Parent / guardian'];

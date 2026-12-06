@@ -647,11 +647,11 @@ function showSummary(dir){
     </dl>
     <label class="agree">
       <input type="checkbox" id="agree" ${state.agreed ? 'checked' : ''}>
-      <span>${PAY_ON ? `I confirm the student lives in the <b>UK</b> and would like a place in the <b>beginner Bharatanatyam</b> class. I understand the one-time admission fee of <b>${esc(FEE)}</b> is paid securely on the next step, and Sruthy will confirm the batch and timings by email. I’ll let her know if any of these details change.` : `I confirm the student lives in the <b>UK</b>, and I understand this is a registration of interest for the <b>beginner Bharatanatyam</b> class. Sruthy will confirm the batch, timings and fees before the first class, and I’ll let her know if any of these details change.`}</span>
+      <span>${PAY_ON ? `I confirm the student lives in the <b>UK</b> and would like a place in the <b>beginner Bharatanatyam</b> class. I understand the registration is sent to Sruthy once the one-time admission fee of <b>${esc(FEE)}</b> is paid securely by card on the next screen, and she will confirm the batch and timings. I’ll let her know if any of these details change.` : `I confirm the student lives in the <b>UK</b>, and I understand this is a registration of interest for the <b>beginner Bharatanatyam</b> class. Sruthy will confirm the batch, timings and fees before the first class, and I’ll let her know if any of these details change.`}</span>
     </label>
     <div class="error" id="err" role="alert"></div>
     <div class="actions">
-      <button class="btn primary" id="submit">${PAY_ON ? 'Submit &amp; continue to payment' : 'Submit registration'}</button>
+      <button class="btn primary" id="submit">${PAY_ON ? `Pay ${esc(FEE)} &amp; register →` : 'Submit registration'}</button>
       <button class="btn link" id="back">← Back to questions</button>
     </div>`, dir);
 
@@ -669,6 +669,19 @@ function asPlainText(){
   return visibleSteps().map(s => `${s.short}: ${display(s) || '—'}`).join('\n');
 }
 
+function buildFields(){
+  const fields = {};
+  visibleSteps().forEach(s => { fields[s.short] = display(s) || ''; });
+  fields['Reference'] = state.ref;
+  return fields;
+}
+// Coming back from the Stripe page with the browser's Back button: make the button usable again
+window.addEventListener('pageshow', e => {
+  if(e.persisted && state.view === 'summary' && $('#submit')){
+    $('#submit').disabled = false;
+    $('#submit').innerHTML = PAY_ON ? `Pay ${esc(FEE)} &amp; register →` : 'Submit registration';
+  }
+});
 async function submit(){
   const err = $('#err');
   if(!state.agreed){ err.textContent = 'Please tick the box above to confirm.'; return; }
@@ -682,9 +695,23 @@ async function submit(){
     clearDraft(); payOrThanks(false, true); return;
   }
 
-  const fields = {};
-  visibleSteps().forEach(s => { fields[s.short] = display(s) || ''; });
-  fields['Reference'] = state.ref;
+  const fields = buildFields();
+
+  if(PAY_ON){
+    // One step: straight to the secure Stripe page. Nothing is sent to Sruthy until the fee is paid.
+    btn.textContent = 'Opening secure payment…';
+    if(CONFIG.SCRIPT_URL){
+      // Held quietly (not shown to Sruthy) so a paid registration can't be lost if the student never comes back.
+      const hold = fetch(CONFIG.SCRIPT_URL, { method:'POST', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({ action:'start', fields }) }).catch(() => {});
+      await Promise.race([hold, new Promise(r => setTimeout(r, 3000))]);
+    }
+    savePending();
+    try{ localStorage.setItem('smd-last-payment', JSON.stringify({ name:first(), ref:state.ref, at:Date.now() })); }catch(e){}
+    window.location.href = payUrl();
+    return;
+  }
+
   const subject = `New beginner registration: ${state.answers.name}`;
   const sends = [];
 
@@ -708,14 +735,6 @@ async function submit(){
       method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
       body:JSON.stringify({ _subject:subject, _replyto:state.answers.email, ...fields })
     }).then(r => { if(!r.ok) throw new Error('Form endpoint failed'); return r; }));
-  }
-
-  if(PAY_ON){
-    // Same flow as always: pay first, then the WhatsApp message opens.
-    // The Google Sheet save (if connected) runs alongside and never stops the student.
-    if(sends.length) await Promise.race([Promise.allSettled(sends), new Promise(r => setTimeout(r, 4000))]);
-    savePending(); clearDraft(); showPay(false, false, true);
-    return;
   }
 
   if(sends.length){
@@ -812,15 +831,15 @@ function showPaid(){
   setProgress(false);
   const session = new URLSearchParams(location.search).get('paid') || '';
   // Tell Sruthy's registration sheet the payment went through (only on a real return from Stripe)
-  const markPaid = ref => {
+  const markPaid = (ref, fields) => {
     if(!CONFIG.SCRIPT_URL || !ref || !/^cs_(live|test)_/.test(session)) return;
-    fetch(CONFIG.SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({ action:'paid', ref, session }) }).catch(() => {});
+    fetch(CONFIG.SCRIPT_URL, { method:'POST', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({ action:'paid', ref, session, fields: fields || null }) }).catch(() => {});
   };
   const pending = loadPending();
   if(pending){
-    markPaid(pending.ref);
     state.answers = pending.answers; state.ref = pending.ref;
+    markPaid(pending.ref, buildFields());
     try{ localStorage.removeItem('smd-last-payment'); }catch(e){}
     clearDraft();
     render(`
