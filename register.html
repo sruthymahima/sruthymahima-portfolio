@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#2e070b">
-<title>Beginner Bharatanatyam Registration · Sruthy Mahima Dance</title>
-<meta name="description" content="Register for beginner Bharatanatyam classes with Sruthy Mahima.">
+<title>Classical Dance Class Registration · Sruthy Mahima Dance</title>
+<meta name="description" content="Register for beginner classical dance classes (Bharatanatyam, Mohiniyattam, Kuchipudi) with Sruthy Mahima.">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
@@ -167,6 +167,10 @@
   .kbd b{font-weight:400; border:1px solid var(--line); padding:1px 6px; color:var(--cream-dim)}
 
   /* Intro extras */
+  .dance-styles{display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 22px}
+  .dance-styles span{font-family:var(--display); font-size:1.08rem; letter-spacing:.05em; color:var(--gold-bright); padding:9px 18px;
+    border:1px solid rgba(232,201,134,.6); background:linear-gradient(160deg,rgba(201,162,94,.16),rgba(26,20,64,.25));
+    box-shadow:0 0 0 1px rgba(201,162,94,.15) inset, 0 0 18px rgba(201,162,94,.16)}
   .learn{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:26px}
   .learn div{border:1px solid var(--line); padding:14px 16px; background:linear-gradient(160deg,rgba(201,162,94,.06),transparent)}
   .learn b{display:block; font-family:var(--display); font-weight:400; font-size:1.15rem; color:var(--gold-bright)}
@@ -253,7 +257,7 @@
     <use href="#petals" transform="rotate(45 100 100)"/><use href="#petals" transform="rotate(90 100 100)"/><use href="#petals" transform="rotate(135 100 100)"/>
     <use href="#petals" transform="rotate(180 100 100)"/><use href="#petals" transform="rotate(225 100 100)"/><use href="#petals" transform="rotate(270 100 100)"/><use href="#petals" transform="rotate(315 100 100)"/></g></svg>
 
-  <div class="eyebrow">Beginner Bharatanatyam · Class Registration</div>
+  <div class="eyebrow">Classical Dance · Class Registration</div>
   <div class="progress hidden" id="progress">
     <div class="bar"><i id="barFill"></i></div>
     <div class="count" id="count"></div>
@@ -377,7 +381,7 @@ const STEPS = [
     options:[
       {t:'Completely new to dance', d:'Perfect — the class starts from the very first step'},
       {t:'Some experience in another style', d:'e.g. ballet, contemporary, Kathak, Bollywood'},
-      {t:'Learnt a little Bharatanatyam before', d:'A few adavus or a short course'} ] },
+      {t:'Learnt a little classical dance before', d:'Some Bharatanatyam, Mohiniyattam or Kuchipudi'} ] },
 
   { id:'mode', short:'Class format', type:'choice', required:true,
     label:()=> 'How would you like to attend?',
@@ -392,7 +396,7 @@ const STEPS = [
     options:[{t:'Weekday evenings'},{t:'Saturday morning'},{t:'Saturday afternoon'},{t:'Sunday morning'},{t:'Sunday afternoon'}] },
 
   { id:'goals', short:'Why Bharatanatyam', type:'textarea', required:false,
-    label:()=> pick('What draws you to Bharatanatyam?', `What draws ${them()} to Bharatanatyam?`),
+    label:()=> pick('What draws you to classical dance?', `What draws ${them()} to classical dance?`),
     hint:'Optional — culture, fitness, music, performing on stage, a friend who dances… anything at all.' },
 
   { id:'perform', short:'Live performances', type:'choice', required:true,
@@ -406,7 +410,7 @@ const STEPS = [
 
   { id:'health', short:'Health & needs', type:'textarea', required:false,
     label:()=> 'Is there anything about health, injuries or access needs Sruthy should know?',
-    hint:'Optional and kept private. Bharatanatyam uses a deep half-sitting stance (aramandi) and lots of footwork, so knee, ankle or back concerns are helpful to mention.' },
+    hint:'Optional and kept private. Classical dance uses a deep half-sitting stance (aramandi) and lots of footwork, so knee, ankle or back concerns are helpful to mention.' },
 
   { id:'photos', short:'Photo consent', type:'choice', required:true, cols:2,
     label:()=> `May we share class photos or videos that include ${pick('you','your child')}?`,
@@ -479,8 +483,9 @@ function showIntro(){
   const draft = loadDraft();
   const hasDraft = draft && Object.keys(draft).length > 1;
   render(`
-    <h1>Begin your Bharatanatyam journey</h1>
-    <p class="lead">Thank you for your interest in Sruthy’s beginner classes. These classes build a strong foundation in the classical South Indian dance form — no previous experience needed, for children and adults alike.</p>
+    <h1>Begin your classical dance journey</h1>
+    <div class="dance-styles" aria-label="Dance styles taught"><span>Bharatanatyam</span><span>Mohiniyattam</span><span>Kuchipudi</span></div>
+    <p class="lead">Thank you for your interest in Sruthy’s beginner classes. These classes build a strong foundation in the classical dance traditions of South India — no previous experience needed, for children and adults alike.</p>
     <div class="learn">
       <div><b>Adavus</b><span>the basic step units</span></div>
       <div><b>Hastas</b><span>hand gestures &amp; mudras</span></div>
@@ -656,7 +661,7 @@ function showSummary(dir){
     </dl>
     <label class="agree">
       <input type="checkbox" id="agree" ${state.agreed ? 'checked' : ''}>
-      <span>${PAY_ON ? `I confirm the student lives in the <b>UK</b> and would like a place in the <b>beginner Bharatanatyam</b> class. I understand the registration is sent to Sruthy once the one-time admission fee of <b>${esc(FEE)}</b> is paid securely by card on the next screen, and she will confirm the batch and timings. I’ll let her know if any of these details change.` : `I confirm the student lives in the <b>UK</b>, and I understand this is a registration of interest for the <b>beginner Bharatanatyam</b> class. Sruthy will confirm the batch, timings and fees before the first class, and I’ll let her know if any of these details change.`}</span>
+      <span>${PAY_ON ? `I confirm the student lives in the <b>UK</b> and would like a place in the <b>beginner classical dance</b> class. I understand the registration is sent to Sruthy once the one-time admission fee of <b>${esc(FEE)}</b> is paid securely by card on the next screen, and she will confirm the batch and timings. I’ll let her know if any of these details change.` : `I confirm the student lives in the <b>UK</b>, and I understand this is a registration of interest for the <b>beginner Bharatanatyam</b> class. Sruthy will confirm the batch, timings and fees before the first class, and I’ll let her know if any of these details change.`}</span>
     </label>
     <div class="error" id="err" role="alert"></div>
     <div class="actions">
@@ -767,7 +772,7 @@ async function submit(){
 }
 
 function registrationText(payNote){
-  return `Hello Sruthy,\n\nI'd like to register for the beginner Bharatanatyam class. My details:\n\n${asPlainText()}`
+  return `Hello Sruthy,\n\nI'd like to register for the beginner classical dance class. My details:\n\n${asPlainText()}`
     + (state.ref ? `\nReference: ${state.ref}` : '')
     + (payNote === 'paid' ? `\nAdmission fee: ${FEE} PAID via Stripe` : (payNote === 'unpaid' ? `\nAdmission fee: ${FEE} not paid yet` : ''))
     + `\n\nThank you!`;
@@ -779,8 +784,8 @@ function whatsappLink(payNote){
 function sendLink(payNote){ return WA_ON ? whatsappLink(payNote) : mailtoLink(payNote); }
 
 function mailtoLink(payNote){
-  const subject = `Beginner Bharatanatyam registration – ${state.answers.name || ''}${payNote === 'paid' ? ' (fee paid)' : ''}`;
-  const body = `Hello Sruthy,\n\nI'd like to register for the beginner Bharatanatyam class. My details:\n\n${asPlainText()}${state.ref ? '\nReference: ' + state.ref : ''}${payNote === 'paid' ? '\nAdmission fee: ' + FEE + ' PAID via Stripe' : (payNote === 'unpaid' ? '\nAdmission fee: ' + FEE + ' not paid yet' : '')}\n\nThank you!`;
+  const subject = `Classical dance registration – ${state.answers.name || ''}${payNote === 'paid' ? ' (fee paid)' : ''}`;
+  const body = `Hello Sruthy,\n\nI'd like to register for the beginner classical dance class. My details:\n\n${asPlainText()}${state.ref ? '\nReference: ' + state.ref : ''}${payNote === 'paid' ? '\nAdmission fee: ' + FEE + ' PAID via Stripe' : (payNote === 'unpaid' ? '\nAdmission fee: ' + FEE + ' not paid yet' : '')}\n\nThank you!`;
   return `mailto:${CONFIG.CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
@@ -820,7 +825,7 @@ function showPay(viaEmail, testMode, emailAfter){
       <h1>Pay the admission fee</h1>
       <p class="lead">${viaEmail ? 'Your email app should have opened with the registration — please press <b>Send</b>. Then, to' : 'To'} complete ${pick('your', 'your child’s')} place, pay the one-time admission fee securely by card, Apple Pay or Google Pay.</p>
       <div class="fee">
-        <span class="fee-k">Beginner Bharatanatyam · admission fee</span>
+        <span class="fee-k">Classical dance · admission fee</span>
         <span class="fee-v">${esc(FEE)}</span>
         <span class="fee-r">Student: ${esc(state.answers.name || '')} · Ref ${esc(state.ref || '')}</span>
       </div>
