@@ -257,8 +257,13 @@ section{position:relative;padding:clamp(90px,13vh,160px) var(--gutter)}
 .gitem:hover .cap{opacity:1}
 
 /* ============================================================
-   CLASSES — beginner Bharatanatyam
+   CLASSES — classical dance (Bharatanatyam, Mohiniyattam, Kuchipudi)
 ============================================================ */
+.dance-styles{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:26px}
+.dance-styles span{font-family:var(--display);font-size:clamp(1.05rem,2.4vw,1.35rem);letter-spacing:.06em;color:var(--gold-bright);
+  padding:12px 26px;border:1px solid rgba(232,201,134,.6);background:linear-gradient(160deg,rgba(201,162,94,.16),rgba(26,20,64,.25));
+  box-shadow:0 0 0 1px rgba(201,162,94,.15) inset,0 0 22px rgba(201,162,94,.18)}
+@media(max-width:520px){.dance-styles{gap:10px}.dance-styles span{padding:10px 18px}}
 .classes-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(40px,6vw,90px);align-items:center;max-width:1200px;margin:0 auto}
 @media(max-width:860px){.classes-grid{grid-template-columns:1fr}}
 .classes-text .serif-lead{font-family:var(--serif);font-size:1.5rem;line-height:1.5;color:var(--cream);font-style:italic;margin-bottom:1.3rem}
@@ -429,12 +434,15 @@ footer.foot{text-align:center;padding:40px var(--gutter);border-top:1px solid rg
 <section class="band-maroon" id="classes">
   <div class="section-head">
     <div class="eyebrow reveal">Learn with Sruthy</div>
-    <h2 class="reveal d1">Beginner <em>Bharatanatyam</em> Classes</h2>
+    <h2 class="reveal d1">Classical <em>Dance</em> Classes</h2>
     <div class="divider reveal d1"><span>&#10086;</span></div>
+    <div class="dance-styles reveal d2" aria-label="Dance styles taught">
+      <span>Bharatanatyam</span><span>Mohiniyattam</span><span>Kuchipudi</span>
+    </div>
   </div>
   <div class="classes-grid">
     <div class="classes-text">
-      <p class="serif-lead reveal">Begin your journey into the classical temple dance of South India — no experience needed.</p>
+      <p class="serif-lead reveal">Begin your journey into the classical dance traditions of South India — no experience needed.</p>
       <p class="reveal d1">Classes for children (4+) and adults build strong foundations from the very first step, in a warm and structured setting shaped by more than ten years of teaching.</p>
       <div class="learn reveal d2">
         <div><b>Adavus</b><span>the basic step units</span></div>
