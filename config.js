@@ -5,7 +5,7 @@
 window.SMD_CONFIG = {
   // Paste the Google Apps Script "Web app URL" here (it ends in /exec).
   // See the setup notes at the top of registrations-backend.gs.
-  SCRIPT_URL: "",
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbx4jQpj2kbrWEquWcM0PRa719uwDzPLCLfcfH0gHd03tZUece9lc8HD0_SJ0j7sw8MPyQ/exec",
 
   // Shown to students if the form can't reach the script, and used as a fallback.
   CONTACT_EMAIL: "sruthy.dancer@gmail.com",
