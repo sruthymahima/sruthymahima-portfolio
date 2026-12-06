@@ -395,6 +395,15 @@ const STEPS = [
     label:()=> pick('What draws you to Bharatanatyam?', `What draws ${them()} to Bharatanatyam?`),
     hint:'Optional — culture, fitness, music, performing on stage, a friend who dances… anything at all.' },
 
+  { id:'perform', short:'Live performances', type:'choice', required:true,
+    label:()=> pick('Would you like to take part in live dance performances with Omkaram School of Dance?',
+                    `Would ${them()} like to take part in live dance performances with Omkaram School of Dance?`),
+    hint:'Stage shows, festivals and community events. Joining is always optional, and Sruthy will share details when opportunities come up.',
+    options:[
+      {t:'Yes, I’d love to perform', d:'Keep me in mind for upcoming shows'},
+      {t:'Maybe, once I’ve learnt more', d:'Ask me again later'},
+      {t:'No, just the classes for now'} ] },
+
   { id:'health', short:'Health & needs', type:'textarea', required:false,
     label:()=> 'Is there anything about health, injuries or access needs Sruthy should know?',
     hint:'Optional and kept private. Bharatanatyam uses a deep half-sitting stance (aramandi) and lots of footwork, so knee, ankle or back concerns are helpful to mention.' },
@@ -480,7 +489,7 @@ function showIntro(){
     </div>
     ${venueCard(true)}
     <div class="uk">🇬🇧 Classes are held in the UK and open to UK residents only</div>
-    <p class="meta">About 14 short questions · takes 3 minutes${PAY_ON ? ` · one-time admission fee of ${esc(FEE)} at the end` : ''} · you can review and edit everything before sending.</p>
+    <p class="meta">About 15 short questions · takes 3 minutes${PAY_ON ? ` · one-time admission fee of ${esc(FEE)} at the end` : ''} · you can review and edit everything before sending.</p>
     <div class="actions">
       ${hasDraft ? `<button class="btn primary" id="resume">Continue where you left off →</button>
                     <button class="btn ghost" id="start">Start again</button>`
