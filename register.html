@@ -793,9 +793,7 @@ function showPay(viaEmail, testMode, emailAfter){
         ${viaEmail ? `<a class="btn ghost" href="${mailtoLink()}">Open email again</a>` : ''}
       </div>
       <p class="meta">Payment is handled by Stripe. You’ll come straight back here afterwards${emailAfter ? ` to send your registration to Sruthy${WA_ON ? ' on WhatsApp' : ''}` : ''}.${testMode ? ' <b>(Test copy: no registration was sent.)</b>' : ''}</p>
-      ${emailAfter ? `<p class="meta" style="margin-top:6px"><a href="${sendLink('unpaid')}" id="sendUnpaid" ${WA_ON ? 'target="_blank" rel="noopener"' : ''} style="color:var(--gold-bright)">Can’t pay right now? Send the registration${WA_ON ? ' on WhatsApp' : ''} without paying</a></p>` : ''}
     </div>`);
-  if($('#sendUnpaid')) $('#sendUnpaid').addEventListener('click', () => { clearPending(); });
   $('#payBtn').addEventListener('click', () => {
     try{ localStorage.setItem('smd-last-payment', JSON.stringify({ name:first(), ref:state.ref, at:Date.now() })); }catch(e){}
   });
